@@ -88,4 +88,40 @@ public struct Song: Identifiable, Codable, Equatable, Hashable {
     public mutating func removeVersion(withId id: UUID) {
         versions.removeAll { $0.id == id }
     }
+    
+    /// Renames a specific version while ignoring blank inputs
+    public mutating func renameVersion(withId id: UUID, to newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = versions.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        versions[index].name = trimmed
+    }
+    
+    /// Promotes the specified version to index 0 (V1) and updates primary artwork/preference metadata
+    public mutating func setPrimaryVersion(withId id: UUID) {
+        guard let index = versions.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        let previousPrimaryPic = versions.first?.picUrl
+        if index > 0 {
+            let promoted = versions.remove(at: index)
+            versions.insert(promoted, at: 0)
+        }
+        versions[0].isEnabled = true
+        syncPrimaryMetadataAfterReorder(previousPrimaryPic: previousPrimaryPic)
+    }
+    
+    /// Keeps preferredVersionId and primary song artwork aligned with V1 after reordering
+    public mutating func syncPrimaryMetadataAfterReorder(previousPrimaryPic: String?) {
+        guard let newPrimary = versions.first else {
+            preferredVersionId = nil
+            return
+        }
+        preferredVersionId = newPrimary.id
+        if let newPic = newPrimary.picUrl, !newPic.isEmpty,
+           (artworkUrl == nil || artworkUrl == previousPrimaryPic) {
+            artworkUrl = newPic
+        }
+    }
 }

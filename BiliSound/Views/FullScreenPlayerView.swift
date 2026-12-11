@@ -6,6 +6,7 @@ import AVKit
 public struct FullScreenPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var playerManager: AudioPlayerManager
+    @ObservedObject private var storageManager = PlaylistStorageManager.shared
     private var isPresented: Binding<Bool>?
     
     @State private var showingVersionSheet: Bool = false
@@ -195,21 +196,35 @@ public struct FullScreenPlayerView: View {
         }
         .ignoresSafeArea()
         .sheet(isPresented: $showingVersionSheet) {
-            if let song = playerManager.currentSong, let playlist = playerManager.currentPlaylist {
+            fullScreenVersionSheet
+        }
+        .sheet(isPresented: $showingSessionSheet) {
+            SessionHistoryView(playerManager: playerManager)
+        }
+    }
+    
+    @ViewBuilder
+    private var fullScreenVersionSheet: some View {
+        if let song = playerManager.currentSong, let playlist = playerManager.currentPlaylist {
+            if let pIndex = storageManager.playlists.firstIndex(where: { $0.id == playlist.id }),
+               let sIndex = storageManager.playlists[pIndex].songs.firstIndex(where: { $0.id == song.id }) {
+                VersionManagerSheet(
+                    song: $storageManager.playlists[pIndex].songs[sIndex],
+                    playlist: storageManager.playlists[pIndex],
+                    playerManager: playerManager
+                )
+            } else {
                 VersionManagerSheet(
                     song: Binding(
                         get: { playerManager.currentSong ?? song },
-                        set: { newSong in
-                            // Updates song in player
+                        set: { updated in
+                            playerManager.syncUpdatedSong(updated, in: playlist.id)
                         }
                     ),
                     playlist: playlist,
                     playerManager: playerManager
                 )
             }
-        }
-        .sheet(isPresented: $showingSessionSheet) {
-            SessionHistoryView(playerManager: playerManager)
         }
     }
     

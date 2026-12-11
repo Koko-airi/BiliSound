@@ -26,7 +26,10 @@ Songs on Bilibili often exist in multiple formats: official studio MVs, live sta
 - **Default (V1) Only Mode**: A small checkbox toggle on the spinning disk player lets you lock playback to the default (first) version of every song. When off (default), random versions are selected.
 - **Playlist V1 Shuffle Button**: A compact `[🔀 V1]` button to the right of the play buttons in the playlist detail view enables instant random shuffle while locking all tracks to their original/default version.
 - **Instant Version Re-Roll (`🎲`)**: Tap the dice icon in the Now Playing screen or mini bar to instantly re-roll to another version of the current song.
-- **Version Manager Sheet**: Easily inspect all versions of any song, adjust weights, toggle versions on/off, or paste any Bilibili BV URL to attach new versions.
+- **Version Manager Sheet (Title Editing & V1 Ordering)**:
+  - **Song & Version Renaming**: Edit the display title and artist of any song directly in `VersionManagerSheet` (or via long-press context menu in a playlist), and rename any individual video/version label. Edits persist to local storage and live-sync across the playlist, mini-player, full-screen player, and iOS Lock Screen.
+  - **Custom V1 Primary Selection & Version Ordering**: Explicitly choose which version serves as **`V1` (Primary/Default)** via a one-tap **`Set as V1`** action, leading swipe gesture, or full drag-and-drop **Reorder** mode (`V1`, `V2`, `V3`...), while organizing secondary versions in your preferred order.
+  - **Version Toggling & Expansion**: Toggle versions on/off in the random roll pool, preview specific versions immediately, or paste any Bilibili URL / BV ID / `b23.tv` link to attach new versions.
 
 ---
 

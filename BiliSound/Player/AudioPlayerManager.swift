@@ -713,6 +713,39 @@ public final class AudioPlayerManager: ObservableObject {
         }
     }
     
+    /// Synchronizes edits made to a song (title, artist, version names, V1 order) into active playback state
+    public func syncUpdatedSong(
+        _ updatedSong: Song,
+        in playlistId: UUID? = nil,
+        switchToV1IfLocked: Bool = false
+    ) {
+        if var playlist = currentPlaylist,
+           (playlistId == nil || playlist.id == playlistId),
+           let idx = playlist.songs.firstIndex(where: { $0.id == updatedSong.id }) {
+            playlist.songs[idx] = updatedSong
+            self.currentPlaylist = playlist
+        }
+        
+        guard currentSong?.id == updatedSong.id else { return }
+        
+        self.currentSong = updatedSong
+        if let activeVersionId = currentVersion?.id,
+           let refreshedVersion = updatedSong.version(withId: activeVersionId) {
+            self.currentVersion = refreshedVersion
+        }
+        
+        if switchToV1IfLocked,
+           playDefaultVersionOnly,
+           let firstVersion = updatedSong.versions.first,
+           currentVersion?.id != firstVersion.id,
+           let playlist = currentPlaylist {
+            play(song: updatedSong, specificVersion: firstVersion, in: playlist)
+            return
+        }
+        
+        updateNowPlaying()
+    }
+    
     // MARK: - Now Playing Sync
     
     private func updateNowPlaying() {

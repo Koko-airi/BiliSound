@@ -9,6 +9,9 @@ public struct PlaylistDetailView: View {
     @ObservedObject private var storageManager = PlaylistStorageManager.shared
     
     @State private var selectedSongForVersionManager: Song?
+    @State private var songToRename: Song?
+    @State private var songRenameDraft: String = ""
+    @State private var showingRenameSongAlert: Bool = false
     @State private var showingAddSongSheet: Bool = false
     @State private var showingSessionHistory: Bool = false
     @State private var showingSettings: Bool = false
@@ -125,6 +128,20 @@ public struct PlaylistDetailView: View {
         }
         .sheet(isPresented: $showingSessionHistory) {
             SessionHistoryView(playerManager: playerManager)
+        }
+        .alert("Rename Song", isPresented: $showingRenameSongAlert) {
+            TextField("Song Title", text: $songRenameDraft)
+            Button("Save") {
+                if let target = songToRename {
+                    renameSong(id: target.id, to: songRenameDraft)
+                }
+                songToRename = nil
+            }
+            Button("Cancel", role: .cancel) {
+                songToRename = nil
+            }
+        } message: {
+            Text("Update the display title for this song.")
         }
         .task(id: playlistId) {
             await loadRecommendations(for: playlist)
@@ -472,6 +489,34 @@ public struct PlaylistDetailView: View {
                 selectedSongForVersionManager = song
             }
         )
+        .contextMenu {
+            Button(action: {
+                songToRename = song
+                songRenameDraft = song.title
+                showingRenameSongAlert = true
+            }) {
+                Label("Rename Song", systemImage: "pencil")
+            }
+            
+            Button(action: {
+                selectedSongForVersionManager = song
+            }) {
+                Label("Manage Versions & V1", systemImage: "slider.horizontal.2.square")
+            }
+        }
+    }
+    
+    private func renameSong(id songId: UUID, to newTitle: String) {
+        let trimmed = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let pIndex = storageManager.playlists.firstIndex(where: { $0.id == playlistId }),
+              let sIndex = storageManager.playlists[pIndex].songs.firstIndex(where: { $0.id == songId }) else {
+            return
+        }
+        storageManager.playlists[pIndex].songs[sIndex].title = trimmed
+        storageManager.playlists[pIndex].updatedAt = Date()
+        storageManager.savePlaylists()
+        playerManager.syncUpdatedSong(storageManager.playlists[pIndex].songs[sIndex], in: playlistId)
     }
     
     private func playlistSettingsFooter(playlistName: String) -> some View {
