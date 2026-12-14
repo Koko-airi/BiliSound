@@ -79,6 +79,7 @@ public struct SongRowView: View {
                     .padding(6)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Manage Versions")
         }
         .contentShape(Rectangle())
         .onTapGesture {

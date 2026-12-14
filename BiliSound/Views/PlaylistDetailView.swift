@@ -296,74 +296,72 @@ public struct PlaylistDetailView: View {
         let isCurrent = (playerManager.currentSong?.versions.first?.bvid == track.bvid) || (playerManager.currentVersion?.bvid == track.bvid)
         let isPlayingThis = isCurrent && playerManager.isPlaying
         
-        return Button(action: {
-            playRecommendedTrack(track, in: playlist)
-        }) {
-            HStack(spacing: 12) {
-                ZStack {
-                    CachedThumbnailView(urlString: track.coverUrl, targetSize: CGSize(width: 50, height: 50)) {
-                        ZStack {
-                            Color.secondary.opacity(0.15)
-                            Image(systemName: "music.note")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    if isPlayingThis {
-                        Color.black.opacity(0.4)
-                        Image(systemName: "waveform")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.pink)
-                            .symbolEffect(.variableColor.iterative.reversing)
-                    }
-                }
-                .frame(width: 50, height: 50)
-                .cornerRadius(6)
-                
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(track.title)
-                        .font(.subheadline.weight(isPlayingThis ? .bold : .medium))
-                        .foregroundColor(isPlayingThis ? .pink : .primary)
-                        .lineLimit(1)
-                    
-                    HStack(spacing: 5) {
-                        Text(track.uploader)
-                            .lineLimit(1)
-                        Text("•")
-                        Text(track.formattedDuration)
-                    }
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-                
-                HStack(spacing: 12) {
-                    Button(action: {
-                        addTrackToPlaylist(track, in: playlist)
-                    }) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 20))
-                            .foregroundColor(.pink)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Add to Playlist")
-                    
-                    Button(action: {
-                        selectedTrackForVersionSheet = track
-                    }) {
-                        Image(systemName: "arrow.triangle.branch")
-                            .font(.system(size: 18))
+        return HStack(spacing: 12) {
+            ZStack {
+                CachedThumbnailView(urlString: track.coverUrl, targetSize: CGSize(width: 50, height: 50)) {
+                    ZStack {
+                        Color.secondary.opacity(0.15)
+                        Image(systemName: "music.note")
                             .foregroundColor(.secondary)
                     }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Add as Version")
+                }
+                
+                if isPlayingThis {
+                    Color.black.opacity(0.4)
+                    Image(systemName: "waveform")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.pink)
+                        .symbolEffect(.variableColor.iterative.reversing)
                 }
             }
-            .contentShape(Rectangle())
-            .padding(.vertical, 2)
+            .frame(width: 50, height: 50)
+            .cornerRadius(6)
+            
+            VStack(alignment: .leading, spacing: 3) {
+                Text(track.title)
+                    .font(.subheadline.weight(isPlayingThis ? .bold : .medium))
+                    .foregroundColor(isPlayingThis ? .pink : .primary)
+                    .lineLimit(1)
+                
+                HStack(spacing: 5) {
+                    Text(track.uploader)
+                        .lineLimit(1)
+                    Text("•")
+                    Text(track.formattedDuration)
+                }
+                .font(.caption)
+                .foregroundColor(.secondary)
+            }
+            
+            Spacer()
+            
+            HStack(spacing: 12) {
+                Button(action: {
+                    addTrackToPlaylist(track, in: playlist)
+                }) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundColor(.pink)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Add to Playlist")
+                
+                Button(action: {
+                    selectedTrackForVersionSheet = track
+                }) {
+                    Image(systemName: "arrow.triangle.branch")
+                        .font(.system(size: 18))
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Add as Version")
+            }
         }
-        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        .padding(.vertical, 2)
+        .onTapGesture {
+            playRecommendedTrack(track, in: playlist)
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
                 dismissRecommendedTrack(track)

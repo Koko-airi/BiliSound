@@ -429,6 +429,7 @@ public struct FullScreenPlayerView: View {
                         .buttonStyle(.plain)
                         .fixedSize()
                         .layoutPriority(1)
+                        .accessibilityLabel("Re-roll Version")
                     }
                     
                     // Small Checkbox: When turned on, only play default (first) version; when off, play random version
