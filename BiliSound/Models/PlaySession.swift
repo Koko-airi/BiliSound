@@ -118,6 +118,13 @@ public final class PlaySession: ObservableObject, Codable {
         return candidates.randomElement()
     }
     
+    /// Updates session tracking when one song is merged into another as a version
+    public func migratePlayedId(from sourceSongId: UUID, to targetSongId: UUID) {
+        if playedSongIds.remove(sourceSongId) != nil {
+            playedSongIds.insert(targetSongId)
+        }
+    }
+    
     /// Manually clears session history to start a fresh non-repeating cycle
     public func reset() {
         playedSongIds.removeAll()

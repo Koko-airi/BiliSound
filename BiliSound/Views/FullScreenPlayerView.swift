@@ -207,9 +207,9 @@ public struct FullScreenPlayerView: View {
     private var fullScreenVersionSheet: some View {
         if let song = playerManager.currentSong, let playlist = playerManager.currentPlaylist {
             if let pIndex = storageManager.playlists.firstIndex(where: { $0.id == playlist.id }),
-               let sIndex = storageManager.playlists[pIndex].songs.firstIndex(where: { $0.id == song.id }) {
+               storageManager.playlists[pIndex].songs.contains(where: { $0.id == song.id }) {
                 VersionManagerSheet(
-                    song: $storageManager.playlists[pIndex].songs[sIndex],
+                    song: safeStoredSongBinding(for: song, in: playlist.id),
                     playlist: storageManager.playlists[pIndex],
                     playerManager: playerManager
                 )

@@ -9,6 +9,7 @@ public struct PlaylistDetailView: View {
     @ObservedObject private var storageManager = PlaylistStorageManager.shared
     
     @State private var selectedSongForVersionManager: Song?
+    @State private var songToMoveAsVersion: Song?
     @State private var songToRename: Song?
     @State private var songRenameDraft: String = ""
     @State private var showingRenameSongAlert: Bool = false
@@ -108,6 +109,16 @@ public struct PlaylistDetailView: View {
         }
         .sheet(item: $selectedSongForVersionManager) { song in
             versionManagerSheet(for: song)
+        }
+        .sheet(item: $songToMoveAsVersion) { sourceSong in
+            AddAsVersionSheet(
+                mode: .moveSongAsVersion(sourceSong: sourceSong),
+                playlist: playlist,
+                playerManager: playerManager,
+                onDismiss: {
+                    songToMoveAsVersion = nil
+                }
+            )
         }
         .sheet(item: $selectedTrackForVersionSheet) { track in
             AddAsVersionSheet(
@@ -501,6 +512,24 @@ public struct PlaylistDetailView: View {
             }) {
                 Label("Manage Versions & V1", systemImage: "slider.horizontal.2.square")
             }
+            
+            if playlist.songs.count > 1 {
+                Button(action: {
+                    songToMoveAsVersion = song
+                }) {
+                    Label("Move to Song as Version", systemImage: "arrow.triangle.branch")
+                }
+            }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            if playlist.songs.count > 1 {
+                Button {
+                    songToMoveAsVersion = song
+                } label: {
+                    Label("As Version", systemImage: "arrow.triangle.branch")
+                }
+                .tint(.pink)
+            }
         }
     }
     
@@ -539,9 +568,9 @@ public struct PlaylistDetailView: View {
     @ViewBuilder
     private func versionManagerSheet(for song: Song) -> some View {
         if let pIndex = storageManager.playlists.firstIndex(where: { $0.id == playlistId }),
-           let songIndex = storageManager.playlists[pIndex].songs.firstIndex(where: { $0.id == song.id }) {
+           storageManager.playlists[pIndex].songs.contains(where: { $0.id == song.id }) {
             VersionManagerSheet(
-                song: $storageManager.playlists[pIndex].songs[songIndex],
+                song: safeStoredSongBinding(for: song, in: playlistId),
                 playlist: storageManager.playlists[pIndex],
                 playerManager: playerManager
             )

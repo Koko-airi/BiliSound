@@ -106,4 +106,49 @@ public final class PlaylistStorageManager: ObservableObject {
         playlists[index] = target
         return (addedCount, skippedCount)
     }
+    
+    /// Moves all versions from `sourceSongId` into `targetSongId` and removes the standalone source song from the playlist.
+    @discardableResult
+    public func mergeSong(
+        _ sourceSongId: UUID,
+        into targetSongId: UUID,
+        in playlistId: UUID
+    ) -> (targetSong: Song, playlist: Playlist)? {
+        guard sourceSongId != targetSongId,
+              let pIndex = playlists.firstIndex(where: { $0.id == playlistId }),
+              let sourceIndex = playlists[pIndex].songs.firstIndex(where: { $0.id == sourceSongId }),
+              let targetIndex = playlists[pIndex].songs.firstIndex(where: { $0.id == targetSongId }) else {
+            return nil
+        }
+        
+        var playlist = playlists[pIndex]
+        let sourceSong = playlist.songs[sourceIndex]
+        var targetSong = playlist.songs[targetIndex]
+        guard !sourceSong.versions.isEmpty else { return nil }
+        
+        let genericNames: Set<String> = ["Standard Version", "Direct Stream", "Default Version", ""]
+        for version in sourceSong.versions {
+            let isDuplicate = targetSong.versions.contains { existing in
+                guard existing.bvid == version.bvid else { return false }
+                if let ec = existing.cid, let vc = version.cid {
+                    return ec == vc
+                }
+                return true
+            }
+            if isDuplicate { continue }
+            
+            var movedVersion = version
+            let trimmedName = movedVersion.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if genericNames.contains(trimmedName) {
+                movedVersion.name = sourceSong.title
+            }
+            targetSong.addVersion(movedVersion)
+        }
+        
+        playlist.songs[targetIndex] = targetSong
+        playlist.songs.removeAll { $0.id == sourceSongId }
+        playlist.updatedAt = Date()
+        playlists[pIndex] = playlist
+        return (targetSong, playlist)
+    }
 }

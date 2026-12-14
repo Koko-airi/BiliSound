@@ -746,6 +746,27 @@ public final class AudioPlayerManager: ObservableObject {
         updateNowPlaying()
     }
     
+    /// Synchronizes active playback, queue, and session history after merging one song into another as a version.
+    public func syncSongMerge(from sourceSongId: UUID, to updatedTargetSong: Song, in updatedPlaylist: Playlist) {
+        if currentPlaylist?.id == updatedPlaylist.id {
+            self.currentPlaylist = updatedPlaylist
+            currentSession.migratePlayedId(from: sourceSongId, to: updatedTargetSong.id)
+        }
+        
+        if currentSong?.id == sourceSongId {
+            // Reassign currently playing song to the target track while keeping currentVersion uninterrupted
+            self.currentSong = updatedTargetSong
+            if let activeId = currentVersion?.id,
+               let movedVersion = updatedTargetSong.version(withId: activeId) {
+                self.currentVersion = movedVersion
+            }
+            updateNowPlaying()
+        } else if currentSong?.id == updatedTargetSong.id {
+            self.currentSong = updatedTargetSong
+            updateNowPlaying()
+        }
+    }
+    
     // MARK: - Now Playing Sync
     
     private func updateNowPlaying() {

@@ -54,6 +54,7 @@
 - **Data Model**: A single `Song` holds multiple `SongVersion` entities (each mapping to a Bilibili `bvid`, `cid`, uploader, duration, enabled flag, and probability weight).
 - **Weighted Roll & V1 Only Lock**: Plays randomly from enabled versions by default, or locks strictly to `V1` (`versions[0]`) from either the Full-Screen Player (`V1 Only` checkbox) or Playlist header (`🔀 V1`).
 - **Version Manager (`VersionManagerSheet`)**: Edit song display **Title** & **Artist**, rename any individual video/version, toggle active weights, preview any take, promote any version to **`V1 • Primary`**, or drag-and-drop `V1`, `V2`, `V3`... order with live sync to the player & Lock Screen.
+- **Post-Save Merge into Version**: Saved a track quickly into your playlist? Convert it into a version of another song anytime via **leading swipe (`As Version`)**, **long-press (`Move to Song as Version`)**, or inside `VersionManagerSheet` (**`Pull Version from This Playlist`** / **`Move This Song into Another Song as Version`**) — automatically transferring all versions, removing the duplicate track, and preserving active playback without audio interruption.
 
 ### 🎵 2. Smart Recommendation Engine & Ephemeral Preview
 - **Cross-Version Seed Sampling**: Samples 2–3 active versions across all tracks in the playlist to represent its full stylistic diversity.

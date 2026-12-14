@@ -1,10 +1,31 @@
 import SwiftUI
 
+/// Creates a bounds-safe Binding to a song inside PlaylistStorageManager so deletions or merges
+/// while a management sheet is dismissing never trigger out-of-bounds array indexing.
+@MainActor
+public func safeStoredSongBinding(for fallback: Song, in playlistId: UUID) -> Binding<Song> {
+    Binding(
+        get: {
+            PlaylistStorageManager.shared.playlists
+                .first(where: { $0.id == playlistId })?
+                .songs.first(where: { $0.id == fallback.id }) ?? fallback
+        },
+        set: { updated in
+            guard let pIdx = PlaylistStorageManager.shared.playlists.firstIndex(where: { $0.id == playlistId }),
+                  let sIdx = PlaylistStorageManager.shared.playlists[pIdx].songs.firstIndex(where: { $0.id == fallback.id }) else {
+                return
+            }
+            PlaylistStorageManager.shared.playlists[pIdx].songs[sIdx] = updated
+        }
+    )
+}
+
 /// Feature 4: Sheet to edit song/version titles, choose V1 & version order, toggle, play, and add video versions
 @MainActor
 public struct VersionManagerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var playerManager: AudioPlayerManager
+    @ObservedObject private var storageManager = PlaylistStorageManager.shared
     
     @Binding var song: Song
     let playlist: Playlist
@@ -22,11 +43,21 @@ public struct VersionManagerSheet: View {
     // Reorder mode
     @State private var editMode: EditMode = .inactive
     
+    // Playlist merge sheet
+    @State private var activeMergeSheet: MergeSheetType?
+    @State private var wasMergedOut: Bool = false
+    
     // Add version form
     @State private var newVersionBvid: String = ""
     @State private var newVersionName: String = ""
     @State private var isLoadingInfo: Bool = false
     @State private var errorMessage: String?
+    
+    private enum MergeSheetType: String, Identifiable {
+        case pickSource
+        case moveTarget
+        var id: String { rawValue }
+    }
     
     private enum EditField: Hashable {
         case songTitle
@@ -37,6 +68,14 @@ public struct VersionManagerSheet: View {
         self._song = song
         self.playlist = playlist
         self.playerManager = playerManager
+    }
+    
+    private var livePlaylist: Playlist {
+        storageManager.playlists.first(where: { $0.id == playlist.id }) ?? playlist
+    }
+    
+    private var isStoredPlaylist: Bool {
+        storageManager.playlists.contains(where: { $0.id == playlist.id })
     }
     
     private var hasUnsavedMetadataChanges: Bool {
@@ -55,6 +94,10 @@ public struct VersionManagerSheet: View {
                 versionsSection
                 
                 addVersionSection
+                
+                if isStoredPlaylist && livePlaylist.songs.count > 1 {
+                    organizeTrackSection
+                }
                 
                 quickRollSection
             }
@@ -79,11 +122,37 @@ public struct VersionManagerSheet: View {
                 }
             }
             .onChange(of: song) { _, updated in
+                guard !wasMergedOut else { return }
                 playerManager.syncUpdatedSong(updated, in: playlist.id)
             }
             .onDisappear {
+                guard !wasMergedOut else { return }
                 commitMetadataDrafts()
                 playerManager.syncUpdatedSong(song, in: playlist.id, switchToV1IfLocked: true)
+            }
+            .sheet(item: $activeMergeSheet) { sheetType in
+                switch sheetType {
+                case .pickSource:
+                    AddAsVersionSheet(
+                        mode: .pickSourceForTarget(targetSong: song),
+                        playlist: livePlaylist,
+                        playerManager: playerManager,
+                        onDismiss: { activeMergeSheet = nil }
+                    )
+                case .moveTarget:
+                    AddAsVersionSheet(
+                        mode: .moveSongAsVersion(sourceSong: song),
+                        playlist: livePlaylist,
+                        playerManager: playerManager,
+                        onComplete: { updatedTarget in
+                            if updatedTarget != nil {
+                                wasMergedOut = true
+                                dismiss()
+                            }
+                        },
+                        onDismiss: { activeMergeSheet = nil }
+                    )
+                }
             }
             .alert("Rename Version", isPresented: $showingRenameVersionAlert) {
                 TextField("Version title", text: $versionRenameDraft)
@@ -214,6 +283,32 @@ public struct VersionManagerSheet: View {
                 }
             }
             .disabled(newVersionBvid.isEmpty || isLoadingInfo)
+            
+            if isStoredPlaylist && livePlaylist.songs.count > 1 {
+                Button(action: { activeMergeSheet = .pickSource }) {
+                    HStack {
+                        Image(systemName: "text.badge.plus")
+                        Text("Pull Version from This Playlist")
+                    }
+                    .foregroundColor(.pink)
+                }
+            }
+        }
+    }
+    
+    private var organizeTrackSection: some View {
+        Section {
+            Button(action: { activeMergeSheet = .moveTarget }) {
+                HStack {
+                    Image(systemName: "arrow.triangle.branch")
+                    Text("Move This Song into Another Song as Version")
+                }
+                .foregroundColor(.pink)
+            }
+        } header: {
+            Text("Organize Track")
+        } footer: {
+            Text("Saved this song directly to your playlist earlier? Move all of its versions into an existing song and remove this duplicate entry.")
         }
     }
     
@@ -446,6 +541,7 @@ public struct VersionManagerSheet: View {
     // MARK: - Actions
     
     private func commitMetadataDrafts() {
+        guard !wasMergedOut else { return }
         let trimmedTitle = songTitleDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedArtist = songArtistDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         
